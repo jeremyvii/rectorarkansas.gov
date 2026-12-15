@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build": "bundle exec jekyll build && npm run index:ordinances",
+    "test:burn-ban": "node scripts/test-burn-ban.mjs",
     "index:ordinances": "node scripts/index-ordinances.mjs"
   }
 }

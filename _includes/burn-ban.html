@@ -1,0 +1,15 @@
+<div class="grid-container margin-y-2">
+  <div class="usa-alert usa-alert--warning" data-burn-ban role="status" aria-live="polite" aria-atomic="true">
+    <div class="usa-alert__body">
+      <h2 class="usa-alert__heading" data-burn-ban-heading>Burn-ban status unavailable</h2>
+      <p class="usa-alert__text" data-burn-ban-description>We cannot confirm the current burn-ban status for Clay County. Check the Arkansas Forestry page for current information.</p>
+      <p class="usa-alert__text">
+        <span data-burn-ban-check-label>Last check:</span>
+        <time data-burn-ban-time>Not yet checked</time>.
+        <a class="usa-link" href="https://mip.agri.arkansas.gov/agtools/Forestry/Fire_Info">Arkansas Forestry burn-ban information</a>
+      </p>
+      <noscript><p class="usa-alert__text">Enable JavaScript to check the status here, or follow the forestry link.</p></noscript>
+    </div>
+  </div>
+</div>
+<script type="module" src="{{ '/assets/js/burn-ban.js' | relative_url }}"></script>

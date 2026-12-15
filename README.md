@@ -50,6 +50,47 @@ After editing ordinances during local development, run `npm run index:ordinances
 once Jekyll has rebuilt the pages to refresh the search index. For a custom Jekyll
 destination, run `node scripts/index-ordinances.mjs path/to/site` after building.
 
+## Burn-ban banner
+
+The fire department page includes `_includes/burn-ban.html`. Its JavaScript
+requests `/.netlify/functions/burn-ban`, which queries the Arkansas Forestry
+ArcGIS service for Clay County (`1` = active ban, `2` = no ban). The USWDS alert
+shows the status, the original check time in Central Time, and the forestry link.
+No build-time fetch, scheduled rebuild, API key, or build hook is needed.
+
+The function uses [Netlify CDN caching](https://docs.netlify.com/build/caching/caching-overview/)
+with `Netlify-CDN-Cache-Control: public, durable, max-age=900, must-revalidate`.
+The durable cache shares responses across edge nodes to reduce function
+invocations; it does not guarantee exactly one upstream request per interval.
+Browser caching is set to `max-age=0, must-revalidate`, so page loads request the
+endpoint through Netlify. Cache hits retain the actual check timestamp. Refreshes
+happen on demand after expiration, rather than on a background schedule. There
+is no stale-while-revalidate window for burn-ban status.
+
+Network failures, a 10-second upstream timeout, and unexpected data return status
+unavailable, cached for only 60 seconds before the next request can retry. The
+browser also handles endpoint failures and invalid or expired responses as
+unavailable. Open tabs check expiration every minute and when they become
+visible, and refresh only when needed. Hidden tabs do not poll. Without
+JavaScript, the banner shows status unavailable and “Not yet checked,” with a
+link to the forestry page. The timestamp records this website's API check, not
+the forestry source's last update.
+
+Deploy normally to Netlify to enable the function and CDN caching. Remove any old
+“Refresh burn-ban status” build hook and `BURN_BAN_BUILD_HOOK_URL` environment
+variable if you created them for the former scheduled-rebuild implementation.
+The repository no longer contains that schedule or rebuild function. Requests
+and function compute still count toward Netlify usage, but refreshing this data
+does not trigger production deployments.
+
+Run `npm run test:burn-ban` for upstream validation, cache headers, and browser
+status, expiry, and retry tests. For local endpoint testing, use Netlify Dev
+(`npx netlify-cli dev`); `bundle exec jekyll serve` alone serves the static site
+without functions, so the banner shows unavailable. CDN caching must be checked
+on a deployed site: request `/.netlify/functions/burn-ban` twice and inspect the
+`Cache-Status` response header for a Netlify cache hit and an unchanged
+`checked_at`. Node.js 22 or later is recommended for functions and tests.
+
 ## Search and sharing metadata
 
 The default layout uses page titles and descriptions for canonical and Open Graph
