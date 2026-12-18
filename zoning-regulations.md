@@ -4,15 +4,15 @@ title: Zoning Regulations
 description: Browse consolidated Rector, Arkansas zoning regulations, ordinance citations, zoning amendments, and notes identifying provisions that need verification.
 permalink: /zoning-regulations
 
-consolidated_through: "601"
-reviewed_on: "2026-10-26"
+consolidated_through: "603"
+reviewed_on: "2026-12-15"
 
 codification:
   status: needs_review
   base_ordinance: "359"
   text_amendments: ["372", "436", "447", "461", "472", "478", "487", "536", "591", "592", "594", "597", "599", "601"]
-  map_amendments: ["441", "458", "462", "469", "480", "522", "531", "544", "546", "561", "562", "587", "596"]
-  method: "Consolidation of repository ordinance transcriptions; Ordinance 597 replacement standards additionally checked against page 2 of its complete executed scan on October 24, 2026. Other source PDFs were not newly verified for this compilation."
+  map_amendments: ["441", "458", "462", "469", "480", "522", "531", "544", "546", "561", "562", "587", "596", "603"]
+  method: "Consolidation of repository ordinance transcriptions; Ordinance 597 replacement standards additionally checked against page 2 of its complete executed scan on October 24, 2026. Ordinance 603's map amendment was checked against both pages of its executed scan on December 15, 2026. Other source PDFs were not newly verified for this compilation."
   verification_needed:
     - section: "Base regulations and zoning map"
       source: /assets/documents/ordinances/supporting/359.pdf
@@ -31,6 +31,7 @@ codification:
       issue: "Park standards from 359 are retained separately from individual-lot placement rules. Ordinance 594 Section 3 broadly repeals other manufactured/mobile-home references in Article 5-3(B), while Article 5-7(B) permits mobile homes within approved parks; the intended reach of the repeal needs confirmation."
       action: "Confirm the scope of Section 3 against the city clerk's adopted compilation, council records, or a formal clarification."
   notes:
+    - "Ordinance 603 Sections 1–3 reclassify the described Burns property along Vaughn Street from Agriculture (A) to R-2 and direct a map update upon the effective date. The signed passage date is December 10, 2026; publication and commencement remain to be confirmed. Section 2 does not grant park approval, a building permit, home placement approval, or a determination of lawful nonconforming use."
     - "The one-page original zoning map scan was visually inspected and archived with Ordinance 359 on October 26, 2026; it is linked separately from the later 2008 map. No mapped parcel boundaries were consolidated from this scan."
     - "Article 5-5(B) was compared with page 2 of the complete executed Ordinance 597 on October 24, 2026; its replacement wording is confirmed without changes."
     - "Ordinance 487 replaces all of Article 5-1(B), including the former parking paragraph; repeated B label preserved."
@@ -54,7 +55,7 @@ codification:
   </div>
 </div>
 
-Consolidated through [Ordinance 601](/ordinances/601), adopted September 10, 2026. Prepared October 21, 2026, from the ordinances available in this site's archive.
+Consolidated through [Ordinance 603](/ordinances/603), adopted December 10, 2026. Prepared October 21, 2026; updated December 15, 2026, from the ordinances available in this site's archive.
 
 These regulations were adopted by reference in [Ordinance 359, § 1](/ordinances/359) on May 6, 1982. The text below incorporates later text amendments in the affected provisions. Source notes identify the original ordinance and replacements. Parcel rezonings are listed separately under [Zoning classification amendments](#zoning-classification-amendments).
 
@@ -985,6 +986,12 @@ These ordinances change parcel classifications or the zoning map incorporated by
       <td data-label="Property summary">Andrew Giesbrecht: Lots 1, 2, 9, and 10, Block 2, French Addition</td>
       <td data-label="Classification change">R-1 → C-2</td>
     </tr>
+    <tr>
+      <th scope="row" data-label="Ordinance"><a href="/ordinances/603">603</a></th>
+      <td data-label="Adopted">2026-12-10</td>
+      <td data-label="Property summary">Kenneth R. and Genevieve A. Burns: Vaughn Street near Phillips Avenue, Parcel 751-03567-000; Lots 1–8, Wegener Addition, and described SE¼ NW¼ NE¼, Section 26 tract</td>
+      <td data-label="Classification change">Agriculture (A) → R-2</td>
+    </tr>
   </tbody>
 </table>
 
@@ -998,4 +1005,5 @@ These ordinances change parcel classifications or the zoning map incorporated by
 - **Board of Zoning Adjustment.** [591](/ordinances/591) replaces Article 8-1, Article 8-2(B), Article 8-4(A), and Article 8-5(A). Article 8-2(A) and Article 8-4(B)–(C) remain from 359. The source wording “shall be the city council” in Article 8-5 is preserved.
 - **Principal buildings.** [601](/ordinances/601) adds two definitions and replaces Article 4-4. Its separate consistency-with-state-law provision is reproduced above.
 - **Map history.** The [supplied original map scan](/assets/documents/ordinances/supporting/359-zoning-map.pdf) is now archived. Its adoption date and signature lines appear blank; adoption and subsequent map amendments remain to be verified. The reference records flag parcel overlap questions involving [469](/ordinances/469) and [480](/ordinances/480), and parent-attribution questions involving [522](/ordinances/522) and [531](/ordinances/531). Consult the filed map and full descriptions before resolving overlapping changes. [587](/ordinances/587) is included because its operative provisions direct a rezoning and map amendment, even though it is absent from 359's archived amendment list.
+- **Vaughn Street rezoning.** [603](/ordinances/603) reclassifies the described Burns property from Agriculture (A) to R-2. Its Section 2 leaves park approvals, building permits, home placement, and lawful nonconforming status to the otherwise applicable requirements. Section 3 directs the official map update upon the effective date; publication and commencement remain to be confirmed.
 - **Scope and verification.** This compilation uses existing transcriptions; it does not independently establish publication, commencement, completeness of the amendment series, or current legal status. Other land-use ordinances, including [subdivision regulations (338)](/ordinances/338), [flood damage prevention (559)](/ordinances/559), and [recreational vehicle rules (574)](/ordinances/574), remain separate. The archived ordinances preserve their recitals, adoption clauses, signatures, and source-verification records.
