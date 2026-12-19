@@ -50,19 +50,24 @@ After editing ordinances during local development, run `npm run index:ordinances
 once Jekyll has rebuilt the pages to refresh the search index. For a custom Jekyll
 destination, run `node scripts/index-ordinances.mjs path/to/site` after building.
 
-### Zoning map scaffold
+### Zoning map
 
 `zoning-map.html` loads MapLibre GL JS and its page stylesheet only on the map page.
-`assets/js/zoning-map.js` initializes an empty map; no basemap, zoning layers,
-or GIS data are loaded. The neutral starting view is a placeholder for future work.
+`assets/js/zoning-map.js` loads the basemap, zoning districts, parcels, and city
+limits. The WaterGIS legend lists all six zoning districts, parcels, and city
+limits with visibility toggles. District layers share the zoning source and use
+filters on its `zone` property; their labels and colors are defined together in
+`zoningDistricts`. The zoning group can also be toggled as a whole.
 
 The existing MapLibre GL JS dependency uses ES modules. `npm run build:map`
 copies its browser module, worker, source maps, CSS, and license from `node_modules` into
-the ignored `assets/vendor/maplibre-gl/` directory before Jekyll runs. No CDN or
-additional bundler is required. Run this command before starting Jekyll directly
+the ignored `assets/vendor/maplibre-gl/` directory before Jekyll runs. The same
+command copies the legend module, source map, and CSS into the ignored
+`assets/vendor/maplibre-gl-legend/` directory. Map libraries are served locally
+without an additional bundler. Run this command before starting Jekyll directly
 on a fresh checkout or after updating MapLibre GL JS. The worker is served locally
-with a version query parameter to avoid stale worker caches. The empty style has
-no sources or layers, and the browser must support WebGL. Changes to the page JS and CSS
+with a version query parameter to avoid stale worker caches. The browser must
+support WebGL. Changes to the page JS and CSS
 are copied by Jekyll during local development.
 
 ## Search and sharing metadata

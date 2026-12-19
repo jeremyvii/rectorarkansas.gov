@@ -7,3 +7,4 @@ node_modules
 .cache
 .DS_STORE
 assets/vendor/maplibre-gl/
+assets/vendor/maplibre-gl-legend/

@@ -1,4 +1,14 @@
 import { Map, NavigationControl, ScaleControl, getVersion, setWorkerUrl } from '../vendor/maplibre-gl/maplibre-gl.mjs';
+import { MaplibreLegendControl } from '../vendor/maplibre-gl-legend/maplibre-gl-legend.es.js';
+
+const zoningDistricts = [
+  { code: 'A', title: 'A — Agriculture', color: '#c5dfb4' },
+  { code: 'R1', title: 'R1 — Medium Density Residential', color: '#ffff99' },
+  { code: 'R2', title: 'R2 — High Density Residential', color: '#ffc466' },
+  { code: 'C1', title: 'C1 — Central Business District', color: '#ff9999' },
+  { code: 'C2', title: 'C2 — General Business', color: '#e06666' },
+  { code: 'I', title: 'I — Industrial', color: '#cccccc' },
+];
 
 const container = document.getElementById('zoning-map');
 
@@ -21,7 +31,7 @@ if (container) {
       maxPitch: 0,
     });
 
-    // Keep navigation inside the area visible in the initial zoom-12 view.
+    // Keep navigation inside the area visible in the initial zoom-13 view.
     // Capture it before interaction; these geographic bounds stay fixed on resize.
     map.setMaxBounds(map.getBounds());
 
@@ -50,31 +60,31 @@ if (container) {
         data: '/assets/gis/rector_city_limits.geojson'
       });
 
-      map.addLayer({
-        id: 'zoning-fill',
-        type: 'fill',
-        source: 'zoning',
-        paint: {
-          'fill-color': [
-            'match',
-            ['get', 'zone'],
-            'A', '#c5dfb4',
-            'R1', '#ffff99',
-            'R2', '#ffd966',
-            'C1', '#ff9999',
-            'C2', '#e06666',
-            '#cccccc'
-          ],
-          'fill-opacity': 0.45
-        }
-      }, 'slot-below-streets');
+      const legendTargets = {};
+
+      const zoningLayerIds = [];
+      for (const district of zoningDistricts) {
+        const id = `zoning-${district.code.toLowerCase()}`;
+        map.addLayer({
+          id,
+          type: 'fill',
+          source: 'zoning',
+          filter: ['==', ['get', 'zone'], district.code],
+          paint: {
+            'fill-color': district.color,
+            'fill-opacity': 0.45,
+          },
+        }, 'slot-below-streets');
+        legendTargets[id] = district.title;
+        zoningLayerIds.push(id);
+      }
 
       map.addLayer({
         id: 'parcel-outline',
         type: 'line',
         source: 'clay_county_parcels',
         paint: {
-          'line-color': '#999999',
+          'line-color': '#858585',
           'line-width': 0.5,
           'line-dasharray': [2, 2],
         }
@@ -91,7 +101,14 @@ if (container) {
         }
       });
 
-      console.log(map.getCenter());
+      legendTargets['parcel-outline'] = 'Parcels';
+      legendTargets['city-limits-outline'] = 'Rector city limits';
+      map.addControl(new MaplibreLegendControl(legendTargets, {
+        title: 'Map legend',
+        showDefault: true,
+        showCheckbox: true,
+        groups: { 'Zoning districts': zoningLayerIds },
+      }), 'top-left');
     });
   } catch (error) {
     status.textContent = 'The interactive map could not start. Please use a browser with WebGL support.';

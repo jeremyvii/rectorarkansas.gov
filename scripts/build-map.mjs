@@ -20,3 +20,11 @@ for (const file of [
 
 const { version } = JSON.parse(await readFile(new URL('package.json', source), 'utf8'));
 console.log(`Prepared MapLibre GL JS ${version} in ${fileURLToPath(destination)}`);
+
+const legendSource = new URL('../node_modules/@watergis/maplibre-gl-legend/', import.meta.url);
+const legendDestination = new URL('../assets/vendor/maplibre-gl-legend/', import.meta.url);
+await mkdir(legendDestination, { recursive: true });
+for (const file of ['maplibre-gl-legend.es.js', 'maplibre-gl-legend.es.js.map', 'maplibre-gl-legend.css']) {
+  await copyFile(new URL(`dist/${file}`, legendSource), new URL(file, legendDestination));
+}
+console.log('Prepared MapLibre legend assets.');
