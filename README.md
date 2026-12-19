@@ -12,7 +12,7 @@ This website was built with the [U.S. Web Design System (USWDS)](https://designs
 
 - Ruby (>= 2.7 recommended)
 - Bundler (`gem install bundler`)
-- Node.js (for Pagefind ordinance search and USWDS tooling)
+- Node.js (for MapLibre GL JS assets, Pagefind ordinance search, and USWDS tooling)
 
 ### Install dependencies
 
@@ -30,7 +30,7 @@ bundle exec jekyll serve --skip-initial-build
 
 Then open `http://localhost:4000` in your browser.
 
-`npm run build` builds Jekyll and then generates the Pagefind index from
+`npm run build` prepares the local MapLibre GL JS assets, builds Jekyll, and then generates the Pagefind index from
 `site.ordinances`, including ordinance titles, details, and full text. Use this
 command for production builds and deploy the complete `_site` directory,
 including `_site/pagefind`. Pagefind is loaded only by the ordinance listing page,
@@ -49,6 +49,21 @@ with or without a search term.
 After editing ordinances during local development, run `npm run index:ordinances`
 once Jekyll has rebuilt the pages to refresh the search index. For a custom Jekyll
 destination, run `node scripts/index-ordinances.mjs path/to/site` after building.
+
+### Zoning map scaffold
+
+`zoning-map.html` loads MapLibre GL JS and its page stylesheet only on the map page.
+`assets/js/zoning-map.js` initializes an empty map; no basemap, zoning layers,
+or GIS data are loaded. The neutral starting view is a placeholder for future work.
+
+The existing MapLibre GL JS dependency uses ES modules. `npm run build:map`
+copies its browser module, worker, source maps, CSS, and license from `node_modules` into
+the ignored `assets/vendor/maplibre-gl/` directory before Jekyll runs. No CDN or
+additional bundler is required. Run this command before starting Jekyll directly
+on a fresh checkout or after updating MapLibre GL JS. The worker is served locally
+with a version query parameter to avoid stale worker caches. The empty style has
+no sources or layers, and the browser must support WebGL. Changes to the page JS and CSS
+are copied by Jekyll during local development.
 
 ## Search and sharing metadata
 

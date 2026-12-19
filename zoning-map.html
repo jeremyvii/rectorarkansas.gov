@@ -1,0 +1,24 @@
+---
+title: Interactive Zoning Map
+description: An interactive zoning map for Rector, Arkansas is being prepared.
+layout: default
+stylesheets:
+  - /assets/vendor/maplibre-gl/maplibre-gl.css
+  - /assets/css/zoning-map.css
+---
+<section class="usa-section grid-container">
+  <h1>{{ page.title }}</h1>
+  <p class="usa-intro">{{ page.description }}</p>
+  <div id="zoning-map-status" class="usa-sr-only" aria-live="polite"></div>
+  <div
+    id="zoning-map"
+    class="zoning-map"
+    role="region"
+    aria-label="Interactive zoning map"
+    aria-describedby="zoning-map-status"
+  ></div>
+  <noscript>
+    <p>JavaScript is required to use the interactive map.</p>
+  </noscript>
+</section>
+<script type="module" src="{{ '/assets/js/zoning-map.js' | relative_url }}"></script>

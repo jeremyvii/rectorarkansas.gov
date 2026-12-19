@@ -1,0 +1,7 @@
+.zoning-map {
+  height: clamp(24rem, 70vh, 50rem);
+  width: 100%;
+  /* Keep MapLibre GL JS panes below site navigation and overlays. */
+  z-index: 0;
+  isolation: isolate;
+}

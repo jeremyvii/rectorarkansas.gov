@@ -6,3 +6,4 @@ vendor
 node_modules
 .cache
 .DS_STORE
+assets/vendor/maplibre-gl/
