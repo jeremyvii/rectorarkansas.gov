@@ -101,6 +101,39 @@ if (container) {
         }
       });
 
+      map.addLayer({
+        id: 'zoning-labels',
+        type: 'symbol',
+        source: 'zoning',
+        filter: ['in', ['get', 'zone'], ['literal', zoningDistricts.map(district => district.code)]],
+        layout: {
+          'symbol-placement': 'point',
+          'text-field': ['get', 'zone'],
+          'text-font': ['noto_sans_bold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 13, 12, 18, 18],
+          'text-padding': 4,
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': '#222222',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 1.5,
+        },
+      });
+
+      // The legend toggles district fills; hide their labels at the same time.
+      let labeledDistricts = zoningDistricts.map(district => district.code).join(',');
+      map.on('styledata', () => {
+        const visibleCodes = zoningDistricts
+          .filter(district => map.getLayoutProperty(`zoning-${district.code.toLowerCase()}`, 'visibility') !== 'none')
+          .map(district => district.code);
+        const nextLabeledDistricts = visibleCodes.join(',');
+        if (nextLabeledDistricts !== labeledDistricts) {
+          labeledDistricts = nextLabeledDistricts;
+          map.setFilter('zoning-labels', ['in', ['get', 'zone'], ['literal', visibleCodes]]);
+        }
+      });
+
       legendTargets['parcel-outline'] = 'Parcels';
       legendTargets['city-limits-outline'] = 'Rector city limits';
       map.addControl(new MaplibreLegendControl(legendTargets, {
