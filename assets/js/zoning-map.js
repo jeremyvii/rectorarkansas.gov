@@ -155,6 +155,7 @@ if (container) {
         showDefault: true,
         showCheckbox: true,
         groups: { 'Zoning districts': zoningLayerIds },
+        collapseGroups: true,
       }), 'top-left');
     });
   } catch (error) {
