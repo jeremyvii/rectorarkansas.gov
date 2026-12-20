@@ -14,3 +14,26 @@
   max-height: min(40vh, 18rem);
   overflow-y: auto;
 }
+
+.zoning-map .maplibregl-popup-content {
+  max-height: min(50vh, 24rem);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.parcel-popup h2 {
+  margin: 0 1rem 0.75rem 0;
+  font-size: 1rem;
+}
+
+.parcel-popup dl {
+  margin: 0;
+}
+
+.parcel-popup dt {
+  font-weight: bold;
+}
+
+.parcel-popup dd {
+  margin: 0 0 0.75rem;
+}

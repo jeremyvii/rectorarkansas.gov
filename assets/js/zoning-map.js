@@ -1,4 +1,4 @@
-import { Map, NavigationControl, ScaleControl, getVersion, setWorkerUrl } from '../vendor/maplibre-gl/maplibre-gl.mjs';
+import { Map, NavigationControl, ScaleControl, Popup, getVersion, setWorkerUrl } from '../vendor/maplibre-gl/maplibre-gl.mjs';
 import { MaplibreLegendControl } from '../vendor/maplibre-gl-legend/maplibre-gl-legend.es.js';
 import { osm, inlineSources } from '../vendor/versatiles-style/index.js';
 
@@ -12,6 +12,53 @@ const zoningDistricts = [
 ];
 
 const container = document.getElementById('zoning-map');
+
+function parcelAddress(properties) {
+  const street = properties.adrlabel?.trim() || [
+    Number(properties.adrnum) > 0 ? properties.adrnum : null,
+    properties.predir, properties.pstrnam, properties.pstrtype, properties.psufdir,
+  ].filter(Boolean).join(' ');
+
+  if (!street) { 
+    return 'Not provided';
+  }
+
+  const locality = [
+    properties.adrcity, 
+    Number(properties.adrzip5) > 0 ? properties.adrzip5 : null,
+  ].filter(Boolean).join(' ');
+
+  return [street.replace(/\s+/g, ' '), locality].filter(Boolean).join(', ');
+}
+
+function parcelPopupContent(properties, zoning) {
+  const content = document.createElement('section');
+  content.className = 'parcel-popup';
+
+  const heading = document.createElement('h2');
+  heading.textContent = 'Parcel details';
+
+  const details = document.createElement('dl');
+
+  for (const [label, value] of [
+    ['Parcel number', properties.parcelid],
+    ['Owner', properties.ownername],
+    ['Address', parcelAddress(properties)],
+    ['Zoning district at selected point', zoning],
+  ]) {
+    const term = document.createElement('dt');
+    term.textContent = label;
+
+    const description = document.createElement('dd');
+    description.textContent = String(value ?? '').trim() || 'Not provided';
+
+    details.append(term, description);
+  }
+
+  content.append(heading, details);
+
+  return content;
+}
 
 if (container) {
   const status = document.getElementById('zoning-map-status');
@@ -104,6 +151,70 @@ if (container) {
         }
       }, 'slot-below-streets');
 
+      // Transparent fills let users select parcel interiors and look up zoning
+      // without depending on which district colors are visible in the legend.
+      map.addLayer({
+        id: 'parcel-hit',
+        type: 'fill',
+        source: 'clay_county_parcels',
+        paint: { 'fill-opacity': 0 },
+      }, 'slot-below-streets');
+      map.addLayer({
+        id: 'zoning-lookup',
+        type: 'fill',
+        source: 'zoning',
+        paint: { 'fill-opacity': 0 },
+      }, 'slot-below-streets');
+
+      const parcelPopup = new Popup({ maxWidth: '320px' });
+      let selectedParcel = null;
+
+      const showParcelDetails = () => {
+        if (!selectedParcel) return;
+
+        const zones = map.queryRenderedFeatures(map.project(selectedParcel.lngLat), {
+          layers: ['zoning-lookup'],
+        });
+
+        const codes = [...new Set(zones.map(feature => feature.properties.zone).filter(Boolean))];
+
+        const zoning = map.isSourceLoaded('zoning')
+          ? codes.map(code => zoningDistricts.find(district => district.code === code)?.title || code)
+            .join('; ') || 'No mapped zoning district at this location'
+          : 'Loading zoning data…';
+
+        parcelPopup.setDOMContent(parcelPopupContent(selectedParcel.properties, zoning));
+      };
+
+      map.on('click', 'parcel-hit', event => {
+        const feature = event.features?.[0];
+        if (!feature) return;
+
+        parcelPopup.remove();
+
+        selectedParcel = { properties: feature.properties, lngLat: event.lngLat };
+
+        showParcelDetails();
+
+        parcelPopup.setLngLat(event.lngLat).addTo(map);
+      });
+
+      parcelPopup.on('close', () => { selectedParcel = null; });
+
+      map.on('sourcedata', event => {
+        if (selectedParcel && event.sourceId === 'zoning' && map.isSourceLoaded('zoning')) {
+          // Query after the newly loaded zoning tiles have been rendered.
+          map.once('idle', showParcelDetails);
+        }
+      });
+
+      map.on('mouseenter', 'parcel-hit', () => { 
+        map.getCanvas().style.cursor = 'pointer'; 
+      });
+      map.on('mouseleave', 'parcel-hit', () => { 
+        map.getCanvas().style.cursor = '';
+      });
+
       map.addLayer({
         id: 'city-limits-outline',
         type: 'line',
@@ -138,10 +249,23 @@ if (container) {
       // The legend toggles district fills; hide their labels at the same time.
       let labeledDistricts = zoningDistricts.map(district => district.code).join(',');
       map.on('styledata', () => {
+        const parcelVisibility = map.getLayoutProperty('parcel-outline', 'visibility') || 'visible';
+
+        if (map.getLayoutProperty('parcel-hit', 'visibility') !== parcelVisibility) {
+          map.setLayoutProperty('parcel-hit', 'visibility', parcelVisibility);
+
+          if (parcelVisibility === 'none') {
+            parcelPopup.remove();
+            map.getCanvas().style.cursor = '';
+          }
+        }
+
         const visibleCodes = zoningDistricts
           .filter(district => map.getLayoutProperty(`zoning-${district.code.toLowerCase()}`, 'visibility') !== 'none')
           .map(district => district.code);
+
         const nextLabeledDistricts = visibleCodes.join(',');
+
         if (nextLabeledDistricts !== labeledDistricts) {
           labeledDistricts = nextLabeledDistricts;
           map.setFilter('zoning-labels', ['in', ['get', 'zone'], ['literal', visibleCodes]]);
@@ -150,6 +274,7 @@ if (container) {
 
       legendTargets['parcel-outline'] = 'Parcels';
       legendTargets['city-limits-outline'] = 'Rector city limits';
+
       map.addControl(new MaplibreLegendControl(legendTargets, {
         title: 'Map legend',
         showDefault: true,
