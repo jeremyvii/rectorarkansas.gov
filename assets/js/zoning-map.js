@@ -23,7 +23,7 @@ if (container) {
   try {
     const map = new Map({
       container,
-      style: 'https://vector.openstreetmap.org/styles/shortbread/colorful.json',
+      style: 'https://tiles.versatiles.org/assets/styles/colorful/style.json',
       center: [-90.29286464320398, 36.259966898805345],
       zoom: 13,
       minZoom: 13,
