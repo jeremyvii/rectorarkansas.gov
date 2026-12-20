@@ -1,13 +1,14 @@
 import { Map, NavigationControl, ScaleControl, getVersion, setWorkerUrl } from '../vendor/maplibre-gl/maplibre-gl.mjs';
 import { MaplibreLegendControl } from '../vendor/maplibre-gl-legend/maplibre-gl-legend.es.js';
+import { osm, inlineSources } from '../vendor/versatiles-style/index.js';
 
 const zoningDistricts = [
-  { code: 'A', title: 'A — Agriculture', color: '#c5dfb4' },
-  { code: 'R1', title: 'R1 — Medium Density Residential', color: '#ffff99' },
-  { code: 'R2', title: 'R2 — High Density Residential', color: '#ffc466' },
-  { code: 'C1', title: 'C1 — Central Business District', color: '#ff9999' },
-  { code: 'C2', title: 'C2 — General Business', color: '#e06666' },
-  { code: 'I', title: 'I — Industrial', color: '#cccccc' },
+  { code: 'A', title: 'A — Agriculture', color: '#8CBF78' },
+  { code: 'R1', title: 'R1 — Medium Density Residential', color: '#F5DF65' },
+  { code: 'R2', title: 'R2 — High Density Residential', color: '#F0A04B' },
+  { code: 'C1', title: 'C1 — Central Business District', color: '#C44855' },
+  { code: 'C2', title: 'C2 — General Business', color: '#EE999F' },
+  { code: 'I', title: 'I — Industrial', color: '#A48BC7' },
 ];
 
 const container = document.getElementById('zoning-map');
@@ -21,9 +22,22 @@ if (container) {
   ).href);
 
   try {
+    const style = osm({
+      theme: 'colorful',
+      urls: {
+        base: 'https://tiles.versatiles.org',
+      },
+      colors: {
+        natureWood: '#DDE2D8',
+        natureAgriculture: '#F0EFE8',
+        natureGrass: '#E8EBE3',
+        natureWetland: '#E0E6E3',
+      },
+    });
+
     const map = new Map({
       container,
-      style: 'https://tiles.versatiles.org/assets/styles/colorful/style.json',
+      style: await inlineSources(style),
       center: [-90.29286464320398, 36.259966898805345],
       zoom: 13,
       minZoom: 13,
@@ -72,7 +86,7 @@ if (container) {
           filter: ['==', ['get', 'zone'], district.code],
           paint: {
             'fill-color': district.color,
-            'fill-opacity': 0.45,
+            'fill-opacity': 0.6,
           },
         }, 'slot-below-streets');
         legendTargets[id] = district.title;

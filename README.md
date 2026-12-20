@@ -63,7 +63,9 @@ The existing MapLibre GL JS dependency uses ES modules. `npm run build:map`
 copies its browser module, worker, source maps, CSS, and license from `node_modules` into
 the ignored `assets/vendor/maplibre-gl/` directory before Jekyll runs. The same
 command copies the legend module, source map, and CSS into the ignored
-`assets/vendor/maplibre-gl-legend/` directory. Map libraries are served locally
+`assets/vendor/maplibre-gl-legend/` directory, and the VersaTiles style entry
+module, supporting chunks, and license into `assets/vendor/versatiles-style/`.
+The map imports the style generator from that local directory. Map libraries are served locally
 without an additional bundler. Run this command before starting Jekyll directly
 on a fresh checkout or after updating MapLibre GL JS. The worker is served locally
 with a version query parameter to avoid stale worker caches. The browser must
