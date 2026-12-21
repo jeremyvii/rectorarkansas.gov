@@ -6,3 +6,10 @@ vendor
 node_modules
 .cache
 .DS_STORE
+assets/vendor/maplibre-gl/
+assets/vendor/maplibre-gl-legend/
+assets/vendor/versatiles-style/
+assets/js/zoning-map.min.js
+assets/js/zoning-map.min.js.map
+assets/js/ordinance-search.min.js
+assets/js/ordinance-search.min.js.map

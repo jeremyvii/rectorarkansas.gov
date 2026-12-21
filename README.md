@@ -12,7 +12,7 @@ This website was built with the [U.S. Web Design System (USWDS)](https://designs
 
 - Ruby (>= 2.7 recommended)
 - Bundler (`gem install bundler`)
-- Node.js (for Pagefind ordinance search and USWDS tooling)
+- Node.js (for MapLibre GL JS assets, Pagefind ordinance search, and USWDS tooling)
 
 ### Install dependencies
 
@@ -30,7 +30,8 @@ bundle exec jekyll serve --skip-initial-build
 
 Then open `http://localhost:4000` in your browser.
 
-`npm run build` builds Jekyll and then generates the Pagefind index from
+`npm run build` type-checks and bundles the map and ordinance search, builds Jekyll,
+and then generates the Pagefind index from
 `site.ordinances`, including ordinance titles, details, and full text. Use this
 command for production builds and deploy the complete `_site` directory,
 including `_site/pagefind`. Pagefind is loaded only by the ordinance listing page,
@@ -49,6 +50,55 @@ with or without a search term.
 After editing ordinances during local development, run `npm run index:ordinances`
 once Jekyll has rebuilt the pages to refresh the search index. For a custom Jekyll
 destination, run `node scripts/index-ordinances.mjs path/to/site` after building.
+
+The search source is `src/ordinance-search.ts`. Rollup creates the minified
+`assets/js/ordinance-search.min.js` and its source map using the shared strict
+TypeScript configuration. Pagefind's generated browser engine and search data
+remain lazy imports from the page's `data-bundle-url`; they are created by the
+indexing step after Jekyll builds the site.
+
+Use `npm run build:search` or `npm run watch:search` when working only on search.
+Use `npm run build:assets` or `npm run watch:assets` for both TypeScript entry
+points, and `npm run typecheck` to check both without emitting files. Run a
+watch command alongside Jekyll during development. Generated bundles and source
+maps are ignored by Git.
+
+### Zoning map
+
+`zoning-map.html` loads MapLibre GL JS and its page stylesheet only on the map page.
+`src/zoning-map.ts` loads the basemap, zoning districts, parcels, and city
+limits. The WaterGIS legend lists all six zoning districts, parcels, and city
+limits with visibility toggles. District layers share the zoning source and use
+filters on its `zone` property; their labels and colors are defined together in
+`zoningDistricts`. The zoning group can also be toggled as a whole.
+
+Select a parcel interior to open its parcel number, owner, address, and all
+zoning districts that overlap its full original GeoJSON geometry. Turf computes
+polygon intersections after a bounding-box check; boundary-only contact is
+excluded and district codes are deduplicated. The lookup uses original source
+data regardless of zoom, viewport, or district visibility. Original feature
+indices match MapLibre's generated parcel IDs, including multi-part parcels.
+The Parcels legend toggle also disables parcel selection. Missing attributes
+are shown as "Not provided."
+
+The map uses strict TypeScript and Rollup. `npm run build:map` runs the type
+checker and produces `assets/js/zoning-map.min.js` and its source map. The single
+minified ES module includes MapLibre, the WaterGIS legend, the VersaTiles style
+generator, and MapLibre's worker code. The worker runs from a Blob URL, so no
+separate worker JavaScript file is fetched. A Content Security Policy must allow
+`worker-src blob:` if one is configured.
+
+Rollup also copies the map stylesheets and available package licenses into the
+ignored `assets/vendor/` directories. Generated JS, source maps, and vendor
+assets are not committed. `npm run build` builds them before Jekyll and Pagefind;
+Netlify uses that same command. TypeScript sources and build configuration are
+excluded from the generated site. The basemap and GIS data remain separate
+network resources, and the browser must support WebGL.
+
+For map development, run `npm run watch:map` alongside Jekyll to rebuild the
+bundle after TypeScript changes. Watch mode also checks types and refuses to
+emit a bundle with type errors. Run `npm run typecheck:map` for a standalone
+check. Page CSS remains in `assets/css/zoning-map.css`.
 
 ## Search and sharing metadata
 

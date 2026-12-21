@@ -1,0 +1,39 @@
+.zoning-map {
+  height: clamp(24rem, 70vh, 50rem);
+  width: 100%;
+  /* Keep MapLibre GL JS panes below site navigation and overlays. */
+  z-index: 0;
+  isolation: isolate;
+}
+
+.zoning-map .maplibregl-legend-list {
+  --maplibregl-legend-max-width: min(320px, calc(100vw - 4rem));
+}
+
+.zoning-map .maplibregl-legend-table-wrapper {
+  max-height: min(40vh, 18rem);
+  overflow-y: auto;
+}
+
+.zoning-map .maplibregl-popup-content {
+  max-height: min(50vh, 24rem);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.parcel-popup h2 {
+  margin: 0 1rem 0.75rem 0;
+  font-size: 1rem;
+}
+
+.parcel-popup dl {
+  margin: 0;
+}
+
+.parcel-popup dt {
+  font-weight: bold;
+}
+
+.parcel-popup dd {
+  margin: 0 0 0.75rem;
+}

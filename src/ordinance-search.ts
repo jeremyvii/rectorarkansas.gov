@@ -1,37 +1,67 @@
-// Wait for USWDS to create the visible date fields and their ISO-valued inputs.
-if (document.readyState !== 'complete') {
-  await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+export {};
+
+type HistoryMode = 'push' | 'replace';
+type SearchFilters = Record<string, { any: string[] }>;
+
+// The browser API is generated into /pagefind after Jekyll builds the site.
+// Describe the subset used here without importing Pagefind's Node indexing API.
+interface PagefindResultData {
+  url: string;
+  excerpt?: string;
 }
 
-const container = document.querySelector('#ordinance-search');
-const form = container.querySelector('form');
-const input = form.querySelector('input');
-const status = document.querySelector('#ordinance-search-status');
-const results = document.querySelector('#ordinance-search-results');
-const list = document.querySelector('#ordinance-list');
-const filterControls = document.querySelector('#ordinance-search-filters');
-const dateFrom = document.querySelector('#ordinance-date-from');
-const dateThrough = document.querySelector('#ordinance-date-through');
-const clearFilters = document.querySelector('#ordinance-search-clear-filters');
+interface PagefindEngine {
+  search(query: string | null, options: { filters: SearchFilters }): Promise<{
+    results: { data(): Promise<PagefindResultData> }[];
+  }>;
+}
+
+function requiredElement<T extends HTMLElement>(selector: string, root: ParentNode = document): T {
+  const element = root.querySelector<T>(selector);
+  if (!element) throw new Error(`Missing ordinance search element: ${selector}`);
+  return element;
+}
+
+// Wait for USWDS to create the visible date fields and their ISO-valued inputs.
+if (document.readyState !== 'complete') {
+  await new Promise<void>(resolve => document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));
+}
+
+const container = requiredElement<HTMLDivElement>('#ordinance-search');
+const form = requiredElement<HTMLFormElement>('form', container);
+const input = requiredElement<HTMLInputElement>('input', form);
+const status = requiredElement<HTMLParagraphElement>('#ordinance-search-status');
+const results = requiredElement<HTMLUListElement>('#ordinance-search-results');
+const list = requiredElement<HTMLUListElement>('#ordinance-list');
+const filterControls = requiredElement<HTMLDivElement>('#ordinance-search-filters');
+const dateFrom = requiredElement<HTMLInputElement>('#ordinance-date-from');
+const dateThrough = requiredElement<HTMLInputElement>('#ordinance-date-through');
+const clearFilters = requiredElement<HTMLButtonElement>('#ordinance-search-clear-filters');
+const bundleUrl = container.dataset.bundleUrl || '';
+if (!bundleUrl) throw new Error('Missing Pagefind browser bundle URL');
 // Reuse the collection items rendered by Liquid for both browsing and searching.
 const itemsByUrl = new Map(
-  Array.from(list.children, item => [item.querySelector('[data-ordinance-link]').href, item])
+  Array.from(list.querySelectorAll<HTMLLIElement>(':scope > li'), item =>
+    [requiredElement<HTMLAnchorElement>('[data-ordinance-link]', item).href, item] as const)
 );
-let pagefind;
+let pagefind: Promise<PagefindEngine> | undefined;
 let generation = 0;
-let timer;
+let timer: ReturnType<typeof setTimeout> | undefined;
 let updatingDates = false;
 
 container.hidden = false;
 
-function dateValue(field) {
-  return field.closest('.usa-date-picker').querySelector('.usa-date-picker__internal-input').value;
+function dateValue(field: HTMLInputElement): string {
+  const picker = field.closest('.usa-date-picker');
+  if (!picker) throw new Error('Missing ordinance date picker');
+  return requiredElement<HTMLInputElement>('.usa-date-picker__internal-input', picker).value;
 }
 
 function setDateRange(from = '', through = '') {
   updatingDates = true;
   // Clear old range restrictions before restoring a different range.
-  for (const [field, value] of [[dateFrom, ''], [dateThrough, ''], [dateFrom, from], [dateThrough, through]]) {
+  const changes: [HTMLInputElement, string][] = [[dateFrom, ''], [dateThrough, ''], [dateFrom, from], [dateThrough, through]];
+  for (const [field, value] of changes) {
     const [year, month, day] = value.split('-');
     field.value = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${month}/${day}/${year}` : '';
     field.setCustomValidity('');
@@ -44,22 +74,25 @@ function restoreSearchFromUrl() {
   const params = new URL(location.href).searchParams;
   input.value = params.get('query') || '';
   setDateRange(params.get('date_from') || '', params.get('date_through') || '');
-  for (const checkbox of filterControls.querySelectorAll('input[type="checkbox"]')) {
-    checkbox.checked = params.getAll(checkbox.dataset.filter).includes(checkbox.value);
+  for (const checkbox of filterControls.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    const key = checkbox.dataset.filter;
+    if (key) checkbox.checked = params.getAll(key).includes(checkbox.value);
   }
   if (dateFrom.value || dateThrough.value || filterControls.querySelector('input:checked')) {
-    filterControls.closest('details').open = true;
+    const details = filterControls.closest('details');
+    if (details) details.open = true;
   }
 }
 
-function updateSearchUrl(mode) {
+function updateSearchUrl(mode: HistoryMode) {
   const url = new URL(location.href);
   for (const key of ['query', 'category', 'status', 'date_from', 'date_through']) url.searchParams.delete(key);
   if (input.value.trim()) url.searchParams.set('query', input.value.trim());
   if (dateValue(dateFrom)) url.searchParams.set('date_from', dateValue(dateFrom));
   if (dateValue(dateThrough)) url.searchParams.set('date_through', dateValue(dateThrough));
-  for (const checkbox of filterControls.querySelectorAll('input:checked')) {
-    url.searchParams.append(checkbox.dataset.filter, checkbox.value);
+  for (const checkbox of filterControls.querySelectorAll<HTMLInputElement>('input:checked')) {
+    const key = checkbox.dataset.filter;
+    if (key) url.searchParams.append(key, checkbox.value);
   }
   if (url.href !== location.href) {
     history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', url);
@@ -67,38 +100,40 @@ function updateSearchUrl(mode) {
 }
 
 // Pagefind returns results in relevance order. Use that order to break date ties.
-function compareResults(a, b, query) {
-  const exact = item => item.dataset.ordinanceNumber.toLowerCase() === query.toLowerCase();
+function compareResults(a: HTMLLIElement, b: HTMLLIElement, query: string): number {
+  const exact = (item: HTMLLIElement) => (item.dataset.ordinanceNumber ?? '').toLowerCase() === query.toLowerCase();
   return Number(exact(b)) - Number(exact(a))
-    || b.dataset.adoptedDate.localeCompare(a.dataset.adoptedDate)
+    || (b.dataset.adoptedDate ?? '').localeCompare(a.dataset.adoptedDate ?? '')
     || Number(a.dataset.searchRank) - Number(b.dataset.searchRank);
 }
 
-function renderResult(data, rank, query) {
+function renderResult(data: PagefindResultData, rank: number, query: string) {
   const url = new URL(data.url, document.baseURI).href;
   const original = itemsByUrl.get(url);
   if (!original) throw new Error(`Missing collection item for ${data.url}`);
 
-  const item = original.cloneNode(true);
-  item.dataset.searchRank = rank;
-  const excerpt = item.querySelector('[data-search-excerpt]');
+  const item = original.cloneNode(true) as HTMLLIElement;
+  item.dataset.searchRank = String(rank);
+  const excerpt = requiredElement<HTMLParagraphElement>('[data-search-excerpt]', item);
   // Pagefind escapes source HTML before adding its search-term marks.
   excerpt.innerHTML = data.excerpt || '';
   excerpt.hidden = !query || !data.excerpt;
 
-  const next = Array.from(results.children).find(other => compareResults(item, other, query) < 0);
+  const next = Array.from(results.querySelectorAll<HTMLLIElement>(':scope > li')).find(other => compareResults(item, other, query) < 0);
   results.insertBefore(item, next || null);
 }
 
-async function search(version, historyMode = 'replace') {
+async function search(version: number, historyMode: HistoryMode | null = 'replace') {
   const query = input.value.trim();
   const from = dateValue(dateFrom);
   const through = dateValue(dateThrough);
   if (historyMode) updateSearchUrl(historyMode);
-  const filters = {};
-  for (const checkbox of filterControls.querySelectorAll('input:checked')) {
-    filters[checkbox.dataset.filter] ||= { any: [] };
-    filters[checkbox.dataset.filter].any.push(checkbox.value);
+  const filters: SearchFilters = {};
+  for (const checkbox of filterControls.querySelectorAll<HTMLInputElement>('input:checked')) {
+    const key = checkbox.dataset.filter;
+    if (!key) continue;
+    filters[key] ||= { any: [] };
+    filters[key].any.push(checkbox.value);
   }
   const invalidDate = (dateFrom.value.trim() && !from) || (dateThrough.value.trim() && !through);
   const hasFilters = Object.keys(filters).length > 0 || from || through || invalidDate;
@@ -124,7 +159,7 @@ async function search(version, historyMode = 'replace') {
   if (from || through) {
     // ISO dates compare chronologically. Filter in Pagefind before loading excerpts.
     const dates = Array.from(itemsByUrl.values(), item => item.dataset.adoptedDate)
-      .filter(date => date && (!from || date >= from) && (!through || date <= through));
+      .filter((date): date is string => !!date && (!from || date >= from) && (!through || date <= through));
     if (!dates.length) {
       status.textContent = 'No ordinances found. Try another search term or change the filters.';
       return;
@@ -132,7 +167,7 @@ async function search(version, historyMode = 'replace') {
     filters.adopted_date = { any: [...new Set(dates)] };
   }
   try {
-    pagefind ||= import(container.dataset.bundleUrl).catch(error => {
+    pagefind ||= (import(bundleUrl) as Promise<PagefindEngine>).catch(error => {
       pagefind = undefined;
       throw error;
     });
@@ -183,7 +218,7 @@ filterControls.addEventListener('change', () => {
 });
 
 clearFilters.addEventListener('click', () => {
-  for (const checkbox of filterControls.querySelectorAll('input:checked')) checkbox.checked = false;
+  for (const checkbox of filterControls.querySelectorAll<HTMLInputElement>('input:checked')) checkbox.checked = false;
   setDateRange();
   clearTimeout(timer);
   input.focus();

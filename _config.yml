@@ -52,6 +52,9 @@ exclude:
   - node_modules/
   - scss/
   - scripts/
+  - src/
+  - rollup.config.mjs
+  - tsconfig.json
   - package.json
   - package-lock.json
   - netlify.toml

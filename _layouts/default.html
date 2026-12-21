@@ -20,6 +20,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/assets/uswds/css/styles.css">
+  {% for stylesheet in page.stylesheets %}
+    <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
+  {% endfor %}
   {% if page.noindex or layout.noindex %}
     <meta name="robots" content="noindex, nofollow">
   {% endif %}
