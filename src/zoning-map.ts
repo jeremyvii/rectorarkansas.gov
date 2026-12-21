@@ -1,7 +1,8 @@
-import { Map, NavigationControl, ScaleControl, Popup, setWorkerUrl, type LngLatLike } from 'maplibre-gl';
+import { Map, NavigationControl, ScaleControl, Popup, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import { MaplibreLegendControl } from '@watergis/maplibre-gl-legend';
 import { osm, inlineSources } from '@versatiles/style';
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
+import { createParcelZoningLookup, type ParcelZoningLookup } from './parcel-zoning';
 
 interface ParcelProperties {
   parcelid?: string | number | null;
@@ -18,7 +19,6 @@ interface ParcelProperties {
 
 interface SelectedParcel {
   properties: ParcelProperties;
-  lngLat: LngLatLike;
   featureId?: string | number;
 }
 
@@ -64,7 +64,7 @@ function parcelPopupContent(properties: ParcelProperties, zoning: string): HTMLE
     ['Parcel number', properties.parcelid],
     ['Owner', properties.ownername],
     ['Address', parcelAddress(properties)],
-    ['Zoning district at selected point', zoning],
+    ['Zoning districts', zoning],
   ];
   for (const [label, value] of rows) {
     const term = document.createElement('dt');
@@ -178,18 +178,11 @@ if (container) {
         }
       }, 'slot-below-streets');
 
-      // Transparent fills let users select parcel interiors and look up zoning
-      // without depending on which district colors are visible in the legend.
+      // Transparent fills let users select parcel interiors.
       map.addLayer({
         id: 'parcel-hit',
         type: 'fill',
         source: 'clay_county_parcels',
-        paint: { 'fill-opacity': 0 },
-      }, 'slot-below-streets');
-      map.addLayer({
-        id: 'zoning-lookup',
-        type: 'fill',
-        source: 'zoning',
         paint: { 'fill-opacity': 0 },
       }, 'slot-below-streets');
 
@@ -218,6 +211,21 @@ if (container) {
       // cannot close a new selection during the same parcel-click event.
       const parcelPopup = new Popup({ maxWidth: '320px', closeOnClick: false });
       let selectedParcel: SelectedParcel | null = null;
+      let zoningLookup: Promise<ParcelZoningLookup> | undefined;
+
+      const loadZoningLookup = () => {
+        if (zoningLookup) return zoningLookup;
+        const parcels = map.getSource<GeoJSONSource>('clay_county_parcels');
+        const zoning = map.getSource<GeoJSONSource>('zoning');
+        if (!parcels || !zoning) throw new Error('Parcel or zoning source is unavailable.');
+        zoningLookup = Promise.all([parcels.getData(), zoning.getData()])
+          .then(([parcels, zoning]) => createParcelZoningLookup(parcels, zoning))
+          .catch(error => {
+            zoningLookup = undefined;
+            throw error;
+          });
+        return zoningLookup;
+      };
 
       map.on('click', event => {
         if (!map.queryRenderedFeatures(event.point, { layers: ['parcel-hit'] }).length) {
@@ -225,22 +233,21 @@ if (container) {
         }
       });
 
-      const showParcelDetails = () => {
-        if (!selectedParcel) return;
-
-        const zones = map.queryRenderedFeatures(map.project(selectedParcel.lngLat), {
-          layers: ['zoning-lookup'],
-        });
-
-        const codes = [...new Set(zones.map(feature => feature.properties.zone as unknown)
-          .filter((code): code is string => typeof code === 'string' && code.length > 0))];
-
-        const zoning = map.isSourceLoaded('zoning')
-          ? codes.map(code => zoningDistricts.find(district => district.code === code)?.title || code)
-            .join('; ') || 'No mapped zoning district at this location'
-          : 'Loading zoning data…';
-
-        parcelPopup.setDOMContent(parcelPopupContent(selectedParcel.properties, zoning));
+      const showParcelDetails = async () => {
+        const selection = selectedParcel;
+        if (!selection) return;
+        try {
+          const lookup = await loadZoningLookup();
+          if (selectedParcel !== selection) return;
+          const zoning = lookup(selection.featureId)
+            .map(code => zoningDistricts.find(district => district.code === code)?.title || code)
+            .join('; ') || 'No mapped zoning districts overlap this parcel';
+          parcelPopup.setDOMContent(parcelPopupContent(selection.properties, zoning));
+        } catch (error) {
+          if (selectedParcel !== selection) return;
+          parcelPopup.setDOMContent(parcelPopupContent(selection.properties, 'Zoning lookup is temporarily unavailable.'));
+          console.error('Unable to determine parcel zoning.', error);
+        }
       };
 
       map.on('click', 'parcel-hit', event => {
@@ -254,14 +261,14 @@ if (container) {
         const { properties } = feature;
         const { lngLat } = event;
 
-        selectedParcel = { properties, lngLat, featureId: feature.id };
+        selectedParcel = { properties, featureId: feature.id };
         if (feature.id !== undefined) {
           map.setFeatureState({ source: 'clay_county_parcels', id: feature.id }, { selected: true });
         }
 
-        showParcelDetails();
-
-        parcelPopup.setLngLat(lngLat).addTo(map);
+        parcelPopup.setDOMContent(parcelPopupContent(properties, 'Loading zoning districts…'))
+          .setLngLat(lngLat).addTo(map);
+        void showParcelDetails();
       });
 
       parcelPopup.on('close', () => {
@@ -269,13 +276,6 @@ if (container) {
           map.setFeatureState({ source: 'clay_county_parcels', id: selectedParcel.featureId }, { selected: false });
         }
         selectedParcel = null;
-      });
-
-      map.on('sourcedata', event => {
-        if (selectedParcel && event.sourceId === 'zoning' && map.isSourceLoaded('zoning')) {
-          // Query after the newly loaded zoning tiles have been rendered.
-          map.once('idle', showParcelDetails);
-        }
       });
 
       map.on('mouseenter', 'parcel-hit', () => { 

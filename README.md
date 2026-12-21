@@ -72,12 +72,14 @@ limits with visibility toggles. District layers share the zoning source and use
 filters on its `zone` property; their labels and colors are defined together in
 `zoningDistricts`. The zoning group can also be toggled as a whole.
 
-Select a parcel interior to open its parcel number, owner, address, and zoning
-district at the selected point. Transparent fill layers support selection and
-zoning lookup even when district colors are hidden. The Parcels legend toggle
-also disables parcel selection. Zoning is a lookup at the clicked location,
-rather than an assignment to the entire parcel; missing attributes are shown as
-"Not provided."
+Select a parcel interior to open its parcel number, owner, address, and all
+zoning districts that overlap its full original GeoJSON geometry. Turf computes
+polygon intersections after a bounding-box check; boundary-only contact is
+excluded and district codes are deduplicated. The lookup uses original source
+data regardless of zoom, viewport, or district visibility. Original feature
+indices match MapLibre's generated parcel IDs, including multi-part parcels.
+The Parcels legend toggle also disables parcel selection. Missing attributes
+are shown as "Not provided."
 
 The map uses strict TypeScript and Rollup. `npm run build:map` runs the type
 checker and produces `assets/js/zoning-map.min.js` and its source map. The single
