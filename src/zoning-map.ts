@@ -1,6 +1,25 @@
-import { Map, NavigationControl, ScaleControl, Popup, getVersion, setWorkerUrl } from '../vendor/maplibre-gl/maplibre-gl.mjs';
-import { MaplibreLegendControl } from '../vendor/maplibre-gl-legend/maplibre-gl-legend.es.js';
-import { osm, inlineSources } from '../vendor/versatiles-style/index.js';
+import { Map, NavigationControl, ScaleControl, Popup, setWorkerUrl, type LngLatLike } from 'maplibre-gl';
+import { MaplibreLegendControl } from '@watergis/maplibre-gl-legend';
+import { osm, inlineSources } from '@versatiles/style';
+import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
+
+interface ParcelProperties {
+  parcelid?: string | number | null;
+  ownername?: string | null;
+  adrlabel?: string | null;
+  adrnum?: string | number | null;
+  predir?: string | null;
+  pstrnam?: string | null;
+  pstrtype?: string | null;
+  psufdir?: string | null;
+  adrcity?: string | null;
+  adrzip5?: string | number | null;
+}
+
+interface SelectedParcel {
+  properties: ParcelProperties;
+  lngLat: LngLatLike;
+}
 
 const zoningDistricts = [
   { code: 'A', title: 'A — Agriculture', color: '#8CBF78' },
@@ -13,7 +32,7 @@ const zoningDistricts = [
 
 const container = document.getElementById('zoning-map');
 
-function parcelAddress(properties) {
+function parcelAddress(properties: ParcelProperties): string {
   const street = properties.adrlabel?.trim() || [
     Number(properties.adrnum) > 0 ? properties.adrnum : null,
     properties.predir, properties.pstrnam, properties.pstrtype, properties.psufdir,
@@ -31,7 +50,7 @@ function parcelAddress(properties) {
   return [street.replace(/\s+/g, ' '), locality].filter(Boolean).join(', ');
 }
 
-function parcelPopupContent(properties, zoning) {
+function parcelPopupContent(properties: ParcelProperties, zoning: string): HTMLElement {
   const content = document.createElement('section');
   content.className = 'parcel-popup';
 
@@ -40,12 +59,13 @@ function parcelPopupContent(properties, zoning) {
 
   const details = document.createElement('dl');
 
-  for (const [label, value] of [
+  const rows: [string, string | number | null | undefined][] = [
     ['Parcel number', properties.parcelid],
     ['Owner', properties.ownername],
     ['Address', parcelAddress(properties)],
     ['Zoning district at selected point', zoning],
-  ]) {
+  ];
+  for (const [label, value] of rows) {
     const term = document.createElement('dt');
     term.textContent = label;
 
@@ -63,10 +83,9 @@ function parcelPopupContent(properties, zoning) {
 if (container) {
   const status = document.getElementById('zoning-map-status');
 
-  setWorkerUrl(new URL(
-    `../vendor/maplibre-gl/maplibre-gl-worker.mjs?v=${getVersion()}`,
-    import.meta.url,
-  ).href);
+  // The worker ships inside the same bundle as the map and its dependencies.
+  const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+  setWorkerUrl(workerUrl);
 
   try {
     const style = osm({
@@ -103,7 +122,10 @@ if (container) {
 
     const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(container);
-    map.on('remove', () => resizeObserver.disconnect());
+    map.on('remove', () => {
+      resizeObserver.disconnect();
+      URL.revokeObjectURL(workerUrl);
+    });
 
     map.once('load', () => {
       map.addSource('zoning', {
@@ -121,9 +143,9 @@ if (container) {
         data: '/assets/gis/rector_city_limits.geojson'
       });
 
-      const legendTargets = {};
+      const legendTargets: Record<string, string> = {};
 
-      const zoningLayerIds = [];
+      const zoningLayerIds: string[] = [];
       for (const district of zoningDistricts) {
         const id = `zoning-${district.code.toLowerCase()}`;
         map.addLayer({
@@ -167,7 +189,7 @@ if (container) {
       }, 'slot-below-streets');
 
       const parcelPopup = new Popup({ maxWidth: '320px' });
-      let selectedParcel = null;
+      let selectedParcel: SelectedParcel | null = null;
 
       const showParcelDetails = () => {
         if (!selectedParcel) return;
@@ -176,7 +198,8 @@ if (container) {
           layers: ['zoning-lookup'],
         });
 
-        const codes = [...new Set(zones.map(feature => feature.properties.zone).filter(Boolean))];
+        const codes = [...new Set(zones.map(feature => feature.properties.zone as unknown)
+          .filter((code): code is string => typeof code === 'string' && code.length > 0))];
 
         const zoning = map.isSourceLoaded('zoning')
           ? codes.map(code => zoningDistricts.find(district => district.code === code)?.title || code)
@@ -188,15 +211,20 @@ if (container) {
 
       map.on('click', 'parcel-hit', event => {
         const feature = event.features?.[0];
-        if (!feature) return;
+        if (!feature) { 
+          return;
+        }
 
         parcelPopup.remove();
 
-        selectedParcel = { properties: feature.properties, lngLat: event.lngLat };
+        const { properties } = feature;
+        const { lngLat } = event;
+
+        selectedParcel = { properties, lngLat };
 
         showParcelDetails();
 
-        parcelPopup.setLngLat(event.lngLat).addTo(map);
+        parcelPopup.setLngLat(lngLat).addTo(map);
       });
 
       parcelPopup.on('close', () => { selectedParcel = null; });
@@ -223,7 +251,7 @@ if (container) {
           'line-color': '#000000',
           'line-width': 2,
           'line-dasharray': [2, 2],
-        }
+        },
       });
 
       map.addLayer({
@@ -284,7 +312,8 @@ if (container) {
       }), 'top-left');
     });
   } catch (error) {
-    status.textContent = 'The interactive map could not start. Please use a browser with WebGL support.';
+    URL.revokeObjectURL(workerUrl);
+    if (status) status.textContent = 'The interactive map could not start. Please use a browser with WebGL support.';
     console.error('Unable to initialize the zoning map.', error);
   }
 }

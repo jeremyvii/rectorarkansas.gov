@@ -9,3 +9,5 @@ node_modules
 assets/vendor/maplibre-gl/
 assets/vendor/maplibre-gl-legend/
 assets/vendor/versatiles-style/
+assets/js/zoning-map.min.js
+assets/js/zoning-map.min.js.map

@@ -53,7 +53,7 @@ destination, run `node scripts/index-ordinances.mjs path/to/site` after building
 ### Zoning map
 
 `zoning-map.html` loads MapLibre GL JS and its page stylesheet only on the map page.
-`assets/js/zoning-map.js` loads the basemap, zoning districts, parcels, and city
+`src/zoning-map.ts` loads the basemap, zoning districts, parcels, and city
 limits. The WaterGIS legend lists all six zoning districts, parcels, and city
 limits with visibility toggles. District layers share the zoning source and use
 filters on its `zone` property; their labels and colors are defined together in
@@ -66,18 +66,24 @@ also disables parcel selection. Zoning is a lookup at the clicked location,
 rather than an assignment to the entire parcel; missing attributes are shown as
 "Not provided."
 
-The existing MapLibre GL JS dependency uses ES modules. `npm run build:map`
-copies its browser module, worker, source maps, CSS, and license from `node_modules` into
-the ignored `assets/vendor/maplibre-gl/` directory before Jekyll runs. The same
-command copies the legend module, source map, and CSS into the ignored
-`assets/vendor/maplibre-gl-legend/` directory, and the VersaTiles style entry
-module, supporting chunks, and license into `assets/vendor/versatiles-style/`.
-The map imports the style generator from that local directory. Map libraries are served locally
-without an additional bundler. Run this command before starting Jekyll directly
-on a fresh checkout or after updating MapLibre GL JS. The worker is served locally
-with a version query parameter to avoid stale worker caches. The browser must
-support WebGL. Changes to the page JS and CSS
-are copied by Jekyll during local development.
+The map uses strict TypeScript and Rollup. `npm run build:map` runs the type
+checker and produces `assets/js/zoning-map.min.js` and its source map. The single
+minified ES module includes MapLibre, the WaterGIS legend, the VersaTiles style
+generator, and MapLibre's worker code. The worker runs from a Blob URL, so no
+separate worker JavaScript file is fetched. A Content Security Policy must allow
+`worker-src blob:` if one is configured.
+
+Rollup also copies the map stylesheets and available package licenses into the
+ignored `assets/vendor/` directories. Generated JS, source maps, and vendor
+assets are not committed. `npm run build` builds them before Jekyll and Pagefind;
+Netlify uses that same command. TypeScript sources and build configuration are
+excluded from the generated site. The basemap and GIS data remain separate
+network resources, and the browser must support WebGL.
+
+For map development, run `npm run watch:map` alongside Jekyll to rebuild the
+bundle after TypeScript changes. Watch mode also checks types and refuses to
+emit a bundle with type errors. Run `npm run typecheck:map` for a standalone
+check. Page CSS remains in `assets/css/zoning-map.css`.
 
 ## Search and sharing metadata
 
