@@ -302,8 +302,19 @@ if (container) {
           'symbol-placement': 'point',
           'text-field': ['get', 'zone'],
           'text-font': ['noto_sans_bold'],
-          'text-size': ['interpolate', ['linear'], ['zoom'], 13, 12, 18, 18],
-          'text-padding': 4,
+          'text-size': [
+            'interpolate', ['linear'], ['zoom'],
+            12, 12,
+            15, 14,
+            18, 18,
+          ],
+          'text-padding': [
+            'interpolate', ['linear'], ['zoom'],
+            12, 24,
+            14, 12,
+            16, 6,
+            18, 4,
+          ],
           'text-allow-overlap': false,
         },
         paint: {
