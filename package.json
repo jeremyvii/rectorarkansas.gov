@@ -21,10 +21,15 @@
     "typescript": "^6.0.3"
   },
   "scripts": {
-    "build": "npm run build:map && bundle exec jekyll build && npm run index:ordinances",
-    "build:map": "npm run typecheck:map && rollup --config rollup.config.mjs",
-    "watch:map": "rollup --config rollup.config.mjs --watch",
-    "typecheck:map": "tsc --noEmit",
+    "build": "npm run build:assets && bundle exec jekyll build && npm run index:ordinances",
+    "build:assets": "npm run typecheck && rollup --config rollup.config.mjs",
+    "build:map": "npm run typecheck && rollup --config rollup.config.mjs --configTarget map",
+    "build:search": "npm run typecheck && rollup --config rollup.config.mjs --configTarget search",
+    "watch:assets": "rollup --config rollup.config.mjs --watch",
+    "watch:map": "rollup --config rollup.config.mjs --configTarget map --watch",
+    "watch:search": "rollup --config rollup.config.mjs --configTarget search --watch",
+    "typecheck": "tsc --noEmit",
+    "typecheck:map": "npm run typecheck",
     "index:ordinances": "node scripts/index-ordinances.mjs"
   }
 }

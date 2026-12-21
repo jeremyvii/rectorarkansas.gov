@@ -30,7 +30,8 @@ bundle exec jekyll serve --skip-initial-build
 
 Then open `http://localhost:4000` in your browser.
 
-`npm run build` prepares the local MapLibre GL JS assets, builds Jekyll, and then generates the Pagefind index from
+`npm run build` type-checks and bundles the map and ordinance search, builds Jekyll,
+and then generates the Pagefind index from
 `site.ordinances`, including ordinance titles, details, and full text. Use this
 command for production builds and deploy the complete `_site` directory,
 including `_site/pagefind`. Pagefind is loaded only by the ordinance listing page,
@@ -49,6 +50,18 @@ with or without a search term.
 After editing ordinances during local development, run `npm run index:ordinances`
 once Jekyll has rebuilt the pages to refresh the search index. For a custom Jekyll
 destination, run `node scripts/index-ordinances.mjs path/to/site` after building.
+
+The search source is `src/ordinance-search.ts`. Rollup creates the minified
+`assets/js/ordinance-search.min.js` and its source map using the shared strict
+TypeScript configuration. Pagefind's generated browser engine and search data
+remain lazy imports from the page's `data-bundle-url`; they are created by the
+indexing step after Jekyll builds the site.
+
+Use `npm run build:search` or `npm run watch:search` when working only on search.
+Use `npm run build:assets` or `npm run watch:assets` for both TypeScript entry
+points, and `npm run typecheck` to check both without emitting files. Run a
+watch command alongside Jekyll during development. Generated bundles and source
+maps are ignored by Git.
 
 ### Zoning map
 

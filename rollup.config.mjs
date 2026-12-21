@@ -10,7 +10,22 @@ const require = createRequire(import.meta.url);
 const workerImport = 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 const workerId = '\0maplibre-worker-source';
 
-export default {
+function sharedPlugins() {
+  return [
+    nodeResolve({ browser: true }),
+    commonjs(),
+    typescript({ tsconfig: './tsconfig.json' }),
+    terser({ module: true, maxWorkers: 1 }),
+  ];
+}
+
+function onwarn(warning, warn) {
+  // A missing dependency must fail the build instead of becoming a browser import.
+  if (warning.code === 'UNRESOLVED_IMPORT') throw new Error(warning.message);
+  warn(warning);
+}
+
+const mapConfig = {
   input: 'src/zoning-map.ts',
   output: {
     file: 'assets/js/zoning-map.min.js',
@@ -37,14 +52,26 @@ export default {
         return `export default ${JSON.stringify(source)};`;
       },
     },
-    nodeResolve({ browser: true }),
-    commonjs(),
-    typescript({ tsconfig: './tsconfig.json' }),
-    terser({ module: true, maxWorkers: 1 }),
+    ...sharedPlugins(),
   ],
-  onwarn(warning, warn) {
-    // A missing dependency must fail the build instead of becoming a browser import.
-    if (warning.code === 'UNRESOLVED_IMPORT') throw new Error(warning.message);
-    warn(warning);
+  onwarn,
+};
+
+const searchConfig = {
+  input: 'src/ordinance-search.ts',
+  output: {
+    file: 'assets/js/ordinance-search.min.js',
+    format: 'es',
+    sourcemap: true,
   },
+  plugins: sharedPlugins(),
+  onwarn,
+};
+
+export default options => {
+  const configurations = { map: mapConfig, search: searchConfig };
+  if (!options.configTarget) return Object.values(configurations);
+  const config = configurations[options.configTarget];
+  if (!config) throw new Error(`Unknown build target: ${options.configTarget}`);
+  return config;
 };
