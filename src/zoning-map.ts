@@ -19,6 +19,7 @@ interface ParcelProperties {
 interface SelectedParcel {
   properties: ParcelProperties;
   lngLat: LngLatLike;
+  featureId?: string | number;
 }
 
 const zoningDistricts = [
@@ -135,6 +136,7 @@ if (container) {
 
       map.addSource('clay_county_parcels', {
         type: 'geojson',
+        generateId: true,
         data: '/assets/gis/clay_county_parcels.geojson'
       });
 
@@ -188,8 +190,37 @@ if (container) {
         paint: { 'fill-opacity': 0 },
       }, 'slot-below-streets');
 
-      const parcelPopup = new Popup({ maxWidth: '320px' });
+      // Feature state selects the entire original parcel across tile boundaries.
+      map.addLayer({
+        id: 'parcel-active-fill',
+        type: 'fill',
+        source: 'clay_county_parcels',
+        paint: {
+          'fill-color': '#00e5ff',
+          'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.35, 0],
+        },
+      }, 'slot-below-symbols');
+      map.addLayer({
+        id: 'parcel-active-outline',
+        type: 'line',
+        source: 'clay_county_parcels',
+        paint: {
+          'line-color': '#005fcc',
+          'line-width': 3,
+          'line-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0],
+        },
+      }, 'slot-below-symbols');
+
+      // Handle background clicks explicitly so a previous popup's click listener
+      // cannot close a new selection during the same parcel-click event.
+      const parcelPopup = new Popup({ maxWidth: '320px', closeOnClick: false });
       let selectedParcel: SelectedParcel | null = null;
+
+      map.on('click', event => {
+        if (!map.queryRenderedFeatures(event.point, { layers: ['parcel-hit'] }).length) {
+          parcelPopup.remove();
+        }
+      });
 
       const showParcelDetails = () => {
         if (!selectedParcel) return;
@@ -220,14 +251,22 @@ if (container) {
         const { properties } = feature;
         const { lngLat } = event;
 
-        selectedParcel = { properties, lngLat };
+        selectedParcel = { properties, lngLat, featureId: feature.id };
+        if (feature.id !== undefined) {
+          map.setFeatureState({ source: 'clay_county_parcels', id: feature.id }, { selected: true });
+        }
 
         showParcelDetails();
 
         parcelPopup.setLngLat(lngLat).addTo(map);
       });
 
-      parcelPopup.on('close', () => { selectedParcel = null; });
+      parcelPopup.on('close', () => {
+        if (selectedParcel?.featureId !== undefined) {
+          map.setFeatureState({ source: 'clay_county_parcels', id: selectedParcel.featureId }, { selected: false });
+        }
+        selectedParcel = null;
+      });
 
       map.on('sourcedata', event => {
         if (selectedParcel && event.sourceId === 'zoning' && map.isSourceLoaded('zoning')) {
