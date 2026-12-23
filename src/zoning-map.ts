@@ -94,12 +94,6 @@ if (container) {
       urls: {
         base: 'https://tiles.versatiles.org',
       },
-      colors: {
-        natureWood: '#DDE2D8',
-        natureAgriculture: '#F0EFE8',
-        natureGrass: '#E8EBE3',
-        natureWetland: '#E0E6E3',
-      },
     });
 
     const map = new Map({
@@ -160,9 +154,24 @@ if (container) {
           filter: ['==', ['get', 'zone'], district.code],
           paint: {
             'fill-color': district.color,
-            'fill-opacity': 0.6,
+            'fill-opacity': [
+              'interpolate', ['linear'], ['zoom'],
+              13, 1,
+              18, 0,
+            ],
           },
-        }, 'slot-below-streets');
+        });
+
+        map.addLayer({
+          id: `${id}-outline`,
+          type: 'line',
+          source: 'zoning',
+          filter: ['==', ['get', 'zone'], district.code],
+          paint: {
+            'line-color': district.color,
+            'line-width': 2,
+          },
+        });
         legendTargets[id] = district.title;
         zoningLayerIds.push(id);
       }
@@ -173,10 +182,10 @@ if (container) {
         source: 'clay_county_parcels',
         paint: {
           'line-color': '#858585',
-          'line-width': 0.5,
+          'line-width': .5,
           'line-dasharray': [2, 2],
         }
-      }, 'slot-below-streets');
+      });
 
       // Transparent fills let users select parcel interiors.
       map.addLayer({
@@ -184,7 +193,7 @@ if (container) {
         type: 'fill',
         source: 'clay_county_parcels',
         paint: { 'fill-opacity': 0 },
-      }, 'slot-below-streets');
+      });
 
       // Feature state selects the entire original parcel across tile boundaries.
       map.addLayer({
