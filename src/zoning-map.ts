@@ -132,20 +132,20 @@ if (container) {
       map.addSource('zoning', {
         type: 'geojson',
         data: '/assets/gis/rector_zoning_districts.geojson',
-        attribution: 'Zoning: <a href="https://rectorarkansas.gov/">City of Rector</a>',
+        attribution: '<a href="https://rectorarkansas.gov/ordinances">City of Rector</a>',
       });
 
       map.addSource('clay_county_parcels', {
         type: 'geojson',
         generateId: true,
         data: '/assets/gis/clay_county_parcels.geojson',
-        attribution: 'Parcels: <a href="https://geodata.gis.arkansas.gov/datasets/a137c0ad109e41a99f4d88ca96fbdc2a">Clay County Assessor / Arkansas GIS Office</a>',
+        attribution: '<a href="https://geodata.gis.arkansas.gov/">Arkansas GIS Office</a>',
       });
 
       map.addSource('rector_city_limits', {
         type: 'geojson',
         data: '/assets/gis/rector_city_limits.geojson',
-        attribution: 'Municipal boundaries: <a href="https://geodata.gis.arkansas.gov/maps/f7d26e7b4e3b42e188ef9e5dde04c9b1">Arkansas GIS Office</a>',
+        attribution: '<a href="https://geodata.gis.arkansas.gov/">Arkansas GIS Office</a>',
       });
 
       const legendTargets: Record<string, string> = {};
