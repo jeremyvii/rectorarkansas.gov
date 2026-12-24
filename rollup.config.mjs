@@ -1,5 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
 import typescript from '@rollup/plugin-typescript';
@@ -9,6 +12,8 @@ import { prepareMapAssets } from './scripts/build-map.mjs';
 const require = createRequire(import.meta.url);
 const workerImport = 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 const workerId = '\0maplibre-worker-source';
+const runFile = promisify(execFile);
+const styleBuilder = fileURLToPath(new URL('./scripts/build-style.mjs', import.meta.url));
 
 function sharedPlugins() {
   return [
@@ -36,7 +41,13 @@ const mapConfig = {
   plugins: [
     {
       name: 'map-assets',
-      buildStart: prepareMapAssets,
+      async buildStart() {
+        this.addWatchFile(styleBuilder);
+        // A fresh process picks up generator edits during watch rebuilds.
+        const { stdout } = await runFile(process.execPath, [styleBuilder]);
+        if (stdout) process.stdout.write(stdout);
+        await prepareMapAssets();
+      },
     },
     {
       name: 'inline-maplibre-worker',

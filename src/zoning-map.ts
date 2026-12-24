@@ -1,6 +1,5 @@
 import { Map, NavigationControl, ScaleControl, Popup, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import { MaplibreLegendControl } from '@watergis/maplibre-gl-legend';
-import { osm, inlineSources } from '@versatiles/style';
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import { createParcelZoningLookup, type ParcelZoningLookup } from './parcel-zoning';
 
@@ -89,16 +88,9 @@ if (container) {
   setWorkerUrl(workerUrl);
 
   try {
-    const style = osm({
-      theme: 'colorful',
-      urls: {
-        base: 'https://tiles.versatiles.org',
-      },
-    });
-
     const map = new Map({
       container,
-      style: await inlineSources(style),
+      style: '/assets/tiles/osm-vector/style.json',
       center: [-90.29286464320398, 36.259966898805345],
       zoom: 13,
       minZoom: 13,

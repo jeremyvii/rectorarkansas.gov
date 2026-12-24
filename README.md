@@ -83,10 +83,23 @@ are shown as "Not provided."
 
 The map uses strict TypeScript and Rollup. `npm run build:map` runs the type
 checker and produces `assets/js/zoning-map.min.js` and its source map. The single
-minified ES module includes MapLibre, the WaterGIS legend, the VersaTiles style
-generator, and MapLibre's worker code. The worker runs from a Blob URL, so no
+minified ES module includes MapLibre, the WaterGIS legend, and MapLibre's worker
+code. The worker runs from a Blob URL, so no
 separate worker JavaScript file is fetched. A Content Security Policy must allow
 `worker-src blob:` if one is configured.
+
+VersaTiles runs at build time in `scripts/build-style.mjs` to generate
+`assets/tiles/osm-vector/style.json`, which the browser loads separately. The map
+build hook generates this file for `build:map`, `build:assets`, production
+`build`, and both map-inclusive watch commands. Watch mode also rebuilds when
+the generator script changes. The script creates its output directory and only
+writes changed content, avoiding unnecessary Jekyll rebuilds. Generating the
+style requires network access to fetch the basemap's TileJSON metadata.
+
+Keep the generated style JSON and its generator in Git. The committed JSON
+provides a reviewable snapshot; the map build regenerates it from the script's
+options and installed VersaTiles version. The VersaTiles generator is a build
+dependency and is not included in the browser bundle.
 
 Rollup also copies the map stylesheets and available package licenses into the
 ignored `assets/vendor/` directories. Generated JS, source maps, and vendor

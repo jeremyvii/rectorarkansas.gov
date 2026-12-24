@@ -88,7 +88,9 @@ export function createParcelZoningLookup(parcels: GeoJSON, zoning: GeoJSON): Par
       }
 
       // Intersection returns null for disjoint polygons and boundary-only contact.
-      if (intersect(featureCollection([parcel, district.feature]))) codes.add(district.code);
+      if (intersect(featureCollection([parcel, district.feature]))) {
+        codes.add(district.code);
+      }
     }
     return [...codes].sort();
   };
