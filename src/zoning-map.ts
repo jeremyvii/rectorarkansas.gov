@@ -152,7 +152,7 @@ if (container) {
               18, 0,
             ],
           },
-        });
+        }, 'slot-below-symbols');
 
         map.addLayer({
           id: `${id}-outline`,
@@ -163,7 +163,8 @@ if (container) {
             'line-color': district.color,
             'line-width': 2,
           },
-        });
+        }, 'slot-below-symbols');
+
         legendTargets[id] = district.title;
         zoningLayerIds.push(id);
       }
@@ -177,7 +178,7 @@ if (container) {
           'line-width': .5,
           'line-dasharray': [2, 2],
         }
-      });
+      }, 'slot-below-symbols');
 
       // Transparent fills let users select parcel interiors.
       map.addLayer({
@@ -185,7 +186,7 @@ if (container) {
         type: 'fill',
         source: 'clay_county_parcels',
         paint: { 'fill-opacity': 0 },
-      });
+      }, 'slot-below-symbols');
 
       // Feature state selects the entire original parcel across tile boundaries.
       map.addLayer({
@@ -197,6 +198,7 @@ if (container) {
           'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.35, 0],
         },
       }, 'slot-below-symbols');
+
       map.addLayer({
         id: 'parcel-active-outline',
         type: 'line',
@@ -295,7 +297,7 @@ if (container) {
           'line-width': 2,
           'line-dasharray': [2, 2],
         },
-      });
+      }, 'slot-below-symbols');
 
       map.addLayer({
         id: 'zoning-labels',
@@ -363,6 +365,7 @@ if (container) {
         showCheckbox: true,
         groups: { 'Zoning districts': zoningLayerIds },
         collapseGroups: true,
+        onlyRenderedLabel: 'Show only visible layers',
       }), 'top-left');
     });
   } catch (error) {
