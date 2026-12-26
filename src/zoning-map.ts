@@ -134,6 +134,17 @@ if (container) {
         attribution: '<a href="https://geodata.gis.arkansas.gov/">Arkansas GIS Office</a>',
       });
 
+      map.addLayer({
+        id: 'parcel-outline',
+        type: 'line',
+        source: 'clay_county_parcels',
+        paint: {
+          'line-color': '#858585',
+          'line-width': .5,
+          'line-dasharray': [2, 2],
+        }
+      }, 'slot-below-symbols');
+
       const legendTargets: Record<string, string> = {};
 
       const zoningLayerIds: string[] = [];
@@ -148,7 +159,7 @@ if (container) {
             'fill-color': district.color,
             'fill-opacity': [
               'interpolate', ['linear'], ['zoom'],
-              13, 1,
+              13, .75,
               18, 0,
             ],
           },
@@ -168,17 +179,6 @@ if (container) {
         legendTargets[id] = district.title;
         zoningLayerIds.push(id);
       }
-
-      map.addLayer({
-        id: 'parcel-outline',
-        type: 'line',
-        source: 'clay_county_parcels',
-        paint: {
-          'line-color': '#858585',
-          'line-width': .5,
-          'line-dasharray': [2, 2],
-        }
-      }, 'slot-below-symbols');
 
       // Transparent fills let users select parcel interiors.
       map.addLayer({
